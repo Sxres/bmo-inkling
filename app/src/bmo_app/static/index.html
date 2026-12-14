@@ -1,0 +1,1842 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BMO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #0a0b0b;
+      --surface: #0f1111;
+      --surface-2: #151918;
+      --border: #252b29;
+      --border-hi: #42504b;
+      --text: #e2ebe7;
+      --muted: #6f7d77;
+      --shell: #53b3a2;
+      --shell-dark: #3f9687;
+      --shell-hi: #64c4b3;
+      --bezel: #1f3d37;
+      --screen: #a4ebd3;
+      --ink: #122823;
+      --red: #e64652;
+      --yellow: #f7c948;
+      --green: #4fd17b;
+      --blue: #4ba3e3;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 14px 36px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .console {
+      width: min(520px, 95vw);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px;
+      user-select: none;
+    }
+
+    .bezel {
+      background: var(--bezel);
+      border: 2px solid var(--ink);
+      padding: 6px;
+    }
+
+    .screen-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 160 / 105;
+      overflow: hidden;
+      border: 2px solid #122823;
+      background: var(--screen);
+      cursor: pointer;
+    }
+
+    canvas#faceCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+      image-rendering: pixelated;
+    }
+
+    .crt-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(16, 40, 34, 0.1) 0px,
+          rgba(16, 40, 34, 0.1) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(16, 40, 34, 0.04) 0px,
+          rgba(16, 40, 34, 0.04) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+    }
+
+    .caption-bar {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      background: rgba(14, 30, 26, 0.94);
+      border: 1px solid #2e594f;
+      color: #dcfbf0;
+      border-radius: 0;
+      padding: 5px 10px;
+      font-family: "Geist Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .caption-bar.hidden { opacity: 0; }
+
+    .dock {
+      width: min(520px, 95vw);
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-bar {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .prompt-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: border-color 0.12s;
+    }
+    .prompt-box:focus-within { border-color: var(--screen); }
+    .prompt-glyph {
+      color: var(--screen);
+      font-size: 13px;
+      font-weight: 600;
+      user-select: none;
+    }
+    .prompt-box input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .prompt-box input::placeholder { color: var(--muted); }
+
+    .btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--border-hi); color: var(--screen); }
+    .btn:active { background: #1d2422; }
+    .btn-primary {
+      background: var(--screen);
+      color: var(--ink);
+      border-color: var(--screen);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #bdf3e1; border-color: #bdf3e1; color: var(--ink); }
+    .btn-mic.recording {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .tbtn {
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 0;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.1s, background 0.1s, border-color 0.1s;
+    }
+    .tbtn:hover { color: var(--text); background: var(--surface-2); }
+    .tbtn.active {
+      color: var(--screen);
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    .vol-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 4px;
+    }
+    .vol-wrap:hover { color: var(--screen); }
+    .vol-meter {
+      letter-spacing: -0.02em;
+      pointer-events: none;
+    }
+    .vol-wrap input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      margin: 0;
+      cursor: ew-resize;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0;
+      padding: 12px;
+      display: none;
+    }
+    .panel.open { display: block; }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--screen);
+      white-space: nowrap;
+    }
+    .panel-rule {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .panel-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .history-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 8px;
+      border-left: 2px solid var(--border);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .msg-row.assistant {
+      background: #121716;
+      border-left-color: var(--screen);
+    }
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .msg-who { font-weight: 600; color: var(--text); }
+    .msg-row.assistant .msg-who { color: var(--screen); }
+    .msg-tag {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .msg-ts { margin-left: auto; font-size: 10px; }
+
+    .mem-form {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .mem-form input {
+      flex: 1;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 0;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+    .mem-form input:focus { border-color: var(--screen); }
+    .mem-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .mem-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+    }
+    .mem-del {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      cursor: pointer;
+      font-size: 11.5px;
+      padding: 0 2px;
+    }
+    .mem-del:hover { color: var(--red); }
+
+    .chip-group-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 4px 0 6px;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+    .chip {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 0;
+      padding: 3px 7px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--screen); color: var(--screen); }
+
+    .status-foot {
+      text-align: center;
+      font-size: 10.5px;
+      color: var(--muted);
+      min-height: 15px;
+    }
+    .credit-foot {
+      text-align: center;
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .credit-foot a {
+      color: var(--text);
+      text-decoration: none;
+      transition: color 0.1s;
+    }
+    .credit-foot a:hover { color: var(--screen); }
+
+    body.kiosk { padding: 0; background: var(--screen); }
+    body.kiosk .console { width: 100vw; height: 100vh; border-radius: 0; border: none; padding: 0; box-shadow: none; }
+    body.kiosk .bezel { height: 100%; border: none; border-radius: 0; padding: 0; }
+    body.kiosk .screen-wrap { height: 100%; aspect-ratio: auto; border: none; border-radius: 0; }
+    body.kiosk .dock { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="console">
+    <div class="bezel">
+      <div class="screen-wrap" id="screenWrap" title="Click to boop BMO">
+        <canvas id="faceCanvas" width="160" height="105"></canvas>
+        <div class="crt-overlay"></div>
+        <div class="caption-bar" id="captionBar">Hi! Hold Spacebar to talk, or type below.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock">
+    <form class="chat-bar" id="chatForm">
+      <div class="prompt-box">
+        <span class="prompt-glyph">&gt;</span>
+        <input id="chatInput" type="text" placeholder="talk to bmo (or hold [space])..." autocomplete="off" />
+      </div>
+      <button type="button" class="btn btn-mic" id="btnTalk" title="Hold to speak (or hold Spacebar)">[mic]</button>
+      <button type="submit" class="btn btn-primary">[send]</button>
+    </form>
+
+    <div class="toolbar">
+      <div class="tool-group">
+        <button type="button" class="tbtn" id="btnHistory" onclick="togglePanel('history')">[log]</button>
+        <button type="button" class="tbtn" id="btnMemory" onclick="togglePanel('memory')">[mem]</button>
+        <button type="button" class="tbtn" id="btnProps" onclick="togglePanel('props')">[screen]</button>
+        <button type="button" class="tbtn active" id="btnSubs" onclick="toggleCaptions()">[subs:on]</button>
+        <button type="button" class="tbtn active" id="btnRetro" onclick="toggleRetro()">[fx:on]</button>
+        <button type="button" class="tbtn" onclick="resetChat()">[clear]</button>
+      </div>
+      <label class="vol-wrap" title="Drag to adjust volume">
+        <span class="vol-meter" id="volMeter">vol [█████───]</span>
+        <input id="volSlider" type="range" min="0" max="100" value="65" />
+      </label>
+    </div>
+
+    <div class="panel" id="panel-history">
+      <div class="panel-header">
+        <h3 class="panel-title">┌─ log</h3>
+        <span class="panel-rule"></span>
+        <span class="panel-sub" id="historyCount">0 msgs</span>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+
+    <div class="panel" id="panel-memory">
+      <div class="panel-header">
+        <h3 class="panel-title">┌─ memory</h3>
+        <span class="panel-rule"></span>
+        <span class="panel-sub">persistent</span>
+      </div>
+      <form class="mem-form" id="memForm">
+        <input id="memInput" type="text" placeholder="> add fact (e.g. my name is...)..." autocomplete="off" />
+        <button type="submit" class="tbtn active">[save]</button>
+      </form>
+      <div class="mem-list" id="memList"></div>
+    </div>
+
+    <div class="panel" id="panel-props">
+      <div class="panel-header">
+        <h3 class="panel-title">┌─ screen</h3>
+        <span class="panel-rule"></span>
+        <span class="panel-sub">idle · faces · props</span>
+      </div>
+      <div class="chip-group-label">-- idle scenes --</div>
+      <div class="chip-row" id="sceneChips"></div>
+      <div class="chip-group-label">-- faces --</div>
+      <div class="chip-row" id="faceChips"></div>
+      <div class="chip-group-label">-- props --</div>
+      <div class="chip-row" id="propChips"></div>
+    </div>
+
+    <div class="status-foot" id="timingHint">:: hold [space] to speak | "remember that..." saves a memory</div>
+    <div class="credit-foot">built by <a href="https://sxres.dev" target="_blank" rel="noopener noreferrer">[sxres.dev]</a></div>
+  </div>
+
+<script>
+(() => {
+  if (new URLSearchParams(location.search).get("kiosk") === "1") {
+    document.body.classList.add("kiosk");
+  }
+
+  const W = 160;
+  const H = 105;
+  const FACES = [
+    "happy", "excited", "curious", "thinking", "detective", "proud",
+    "worried", "sad", "mischievous", "sleepy", "surprised", "love"
+  ];
+  const PROPS = [
+    "none", "cowboy", "detective", "pancakes", "gaming",
+    "mirror", "spooky", "music", "sleepy_zzz"
+  ];
+  const IDLE_SCENES = ["fishing", "clouds", "bmo_dvd", "arcade", "stargazing"];
+  const IDLE_ENTER_MS = 18000;
+  const IDLE_ROTATE_MS = 22000;
+
+  const canvas = document.getElementById("faceCanvas");
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+
+  const captionBar = document.getElementById("captionBar");
+  const timingHint = document.getElementById("timingHint");
+  const chatInput = document.getElementById("chatInput");
+  const memInput = document.getElementById("memInput");
+  const btnTalk = document.getElementById("btnTalk");
+  const btnRetro = document.getElementById("btnRetro");
+  const volSlider = document.getElementById("volSlider");
+  const volMeter = document.getElementById("volMeter");
+  const historyList = document.getElementById("historyList");
+  const historyCount = document.getElementById("historyCount");
+  const memList = document.getElementById("memList");
+
+  const state = {
+    face: "happy",
+    prop: null,
+    propStartTime: 0,
+    mode: "idle",
+    retroFx: true,
+    showCaptions: true,
+    volume: Number(volSlider.value) / 100,
+    lookX: 0, lookY: 0,
+    targetLookX: 0, targetLookY: 0,
+    blinkProgress: 0,
+    nextBlinkAt: performance.now() + 2500,
+    lastActivityAt: performance.now(),
+    nextIdleQuirkAt: performance.now() + 8500,
+    idleNoteUntil: 0,
+    idleScene: null,
+    idleSceneStartedAt: 0,
+    idleScenePinned: false,
+    sceneFlashUntil: 0,
+    boopShakeUntil: 0,
+    mouthOpen: 0,
+  };
+
+  function syncCaptionVisibility() {
+    const hasText = Boolean(captionBar.textContent);
+    captionBar.classList.toggle("hidden", !state.showCaptions || !hasText || state.idleScene !== null);
+  }
+
+  function startIdleScene(sceneName, pinned = false) {
+    const now = performance.now();
+    state.idleScene = sceneName;
+    state.idleSceneStartedAt = now;
+    state.idleScenePinned = pinned;
+    state.sceneFlashUntil = now + 170;
+    syncCaptionVisibility();
+  }
+
+  function wakeToFace(flash = true) {
+    const now = performance.now();
+    const wasScene = state.idleScene !== null;
+    state.lastActivityAt = now;
+    state.idleScene = null;
+    state.idleScenePinned = false;
+    if (wasScene && flash) state.sceneFlashUntil = now + 150;
+    syncCaptionVisibility();
+  }
+
+  // Preview drawer chips
+  const sceneChips = document.getElementById("sceneChips");
+  ["face", ...IDLE_SCENES].forEach(s => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = s;
+    b.onclick = () => {
+      if (s === "face") {
+        wakeToFace(true);
+      } else {
+        startIdleScene(s, true);
+      }
+      playBeep(580, 0.04);
+    };
+    sceneChips.appendChild(b);
+  });
+  const faceChips = document.getElementById("faceChips");
+  FACES.forEach(f => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = f;
+    b.onclick = () => {
+      state.face = f;
+      wakeToFace(true);
+      playBeep(520, 0.04);
+    };
+    faceChips.appendChild(b);
+  });
+  const propChips = document.getElementById("propChips");
+  PROPS.forEach(p => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = p;
+    b.onclick = () => {
+      state.prop = p === "none" ? null : p;
+      state.propStartTime = performance.now();
+      wakeToFace(true);
+      playBeep(660, 0.045);
+    };
+    propChips.appendChild(b);
+  });
+
+  // PCM chunks -> Analyser (lip-sync before gain) -> GainNode -> speakers.
+  let audioCtx = null;
+  let analyser = null;
+  let analyserData = null;
+  let masterGain = null;
+  let scheduledSources = [];
+  let nextPlayTime = 0;
+  let streamFinished = true;
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyserData = new Uint8Array(analyser.frequencyBinCount);
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = state.volume;
+      analyser.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function stopPlayback() {
+    for (const s of scheduledSources) {
+      try { s.stop(); } catch (_) {}
+    }
+    scheduledSources = [];
+    nextPlayTime = 0;
+    streamFinished = true;
+    state.mouthOpen = 0;
+  }
+
+  function updateVolMeter() {
+    const bars = Math.round(state.volume * 8);
+    volMeter.textContent = `vol [${"█".repeat(bars)}${"─".repeat(8 - bars)}]`;
+  }
+  updateVolMeter();
+
+  volSlider.addEventListener("input", () => {
+    state.volume = Number(volSlider.value) / 100;
+    updateVolMeter();
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(state.volume, audioCtx.currentTime, 0.02);
+    }
+  });
+
+  function playBeep(freq = 640, dur = 0.045, type = "square") {
+    if (state.volume <= 0.01) return;
+    try {
+      ensureAudioCtx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.018 * state.volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function enqueuePcm16Chunk(b64, sampleRate) {
+    ensureAudioCtx();
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const view = new DataView(bytes.buffer);
+    const count = Math.floor(bytes.length / 2);
+    if (count === 0) return;
+
+    const audioBuf = audioCtx.createBuffer(1, count, sampleRate);
+    const ch = audioBuf.getChannelData(0);
+    for (let i = 0; i < count; i++) {
+      ch[i] = view.getInt16(i * 2, true) / 32768.0;
+    }
+
+    const src = audioCtx.createBufferSource();
+    src.buffer = audioBuf;
+    src.connect(analyser);
+
+    const startAt = Math.max(audioCtx.currentTime + 0.025, nextPlayTime);
+    nextPlayTime = startAt + audioBuf.duration;
+    scheduledSources.push(src);
+    setMode("speaking");
+
+    src.onended = () => {
+      scheduledSources = scheduledSources.filter(x => x !== src);
+      if (scheduledSources.length === 0 && streamFinished) {
+        state.mouthOpen = 0;
+        state.lastActivityAt = performance.now();
+        setMode("idle");
+      }
+    };
+    src.start(startAt);
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+  }
+
+  function setCaption(text) {
+    captionBar.textContent = text;
+    syncCaptionVisibility();
+  }
+
+  // Per-browser session ID for isolated public sessions.
+  function getSessionId() {
+    const key = "bmo_session_id";
+    try {
+      let sid = localStorage.getItem(key);
+      if (!sid || !/^[A-Za-z0-9_-]{8,64}$/.test(sid)) {
+        const raw = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : (Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2));
+        sid = raw.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48);
+        localStorage.setItem(key, sid);
+      }
+      return sid;
+    } catch (_) {
+      return "anon_" + Math.random().toString(36).slice(2, 14);
+    }
+  }
+  const SESSION_ID = getSessionId();
+
+  function apiFetch(url, opts = {}) {
+    const headers = new Headers(opts.headers || {});
+    headers.set("X-BMO-Session", SESSION_ID);
+    return fetch(url, { ...opts, headers });
+  }
+
+  function renderHistory(entries) {
+    historyCount.textContent = `${entries.length} msg${entries.length === 1 ? "" : "s"}`;
+    historyList.innerHTML = "";
+    if (entries.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "panel-sub";
+      empty.textContent = "-- empty log. say hi to bmo --";
+      historyList.appendChild(empty);
+      return;
+    }
+    for (const e of entries) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${e.role}`;
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      const who = document.createElement("span");
+      who.className = "msg-who";
+      who.textContent = e.role === "assistant" ? "bmo>" : "you>";
+      meta.appendChild(who);
+      if (e.face) {
+        const tag = document.createElement("span");
+        tag.className = "msg-tag";
+        tag.textContent = e.prop ? `[${e.face}:${e.prop}]` : `[${e.face}]`;
+        meta.appendChild(tag);
+      }
+      if (e.ts) {
+        const ts = document.createElement("span");
+        ts.className = "msg-ts";
+        ts.textContent = e.ts;
+        meta.appendChild(ts);
+      }
+      const body = document.createElement("div");
+      body.textContent = e.text;
+      row.appendChild(meta);
+      row.appendChild(body);
+      historyList.appendChild(row);
+    }
+    historyList.scrollTop = historyList.scrollHeight;
+  }
+
+  async function refreshHistory() {
+    try {
+      const res = await apiFetch("/api/history");
+      if (res.ok) renderHistory(await res.json());
+    } catch (_) {}
+  }
+
+  function renderMemories(facts) {
+    memList.innerHTML = "";
+    if (facts.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "panel-sub";
+      empty.textContent = 'Empty! Add a fact above, or tell BMO "remember that..."';
+      memList.appendChild(empty);
+      return;
+    }
+    facts.forEach((fact, idx) => {
+      const item = document.createElement("div");
+      item.className = "mem-item";
+      const txt = document.createElement("span");
+      txt.textContent = `- ${fact}`;
+      const del = document.createElement("button");
+      del.className = "mem-del";
+      del.title = "Forget this fact";
+      del.textContent = "[x]";
+      del.onclick = async () => {
+        const res = await apiFetch(`/api/memories/${idx}`, { method: "DELETE" });
+        if (res.ok) renderMemories(await res.json());
+      };
+      item.appendChild(txt);
+      item.appendChild(del);
+      memList.appendChild(item);
+    });
+  }
+
+  async function refreshMemories() {
+    try {
+      const res = await apiFetch("/api/memories");
+      if (res.ok) renderMemories(await res.json());
+    } catch (_) {}
+  }
+
+  document.getElementById("memForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fact = memInput.value.trim();
+    if (!fact) return;
+    memInput.value = "";
+    const res = await apiFetch("/api/memories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fact }),
+    });
+    if (res.ok) renderMemories(await res.json());
+  });
+
+  refreshHistory();
+  refreshMemories();
+
+  window.togglePanel = (which) => {
+    const names = ["history", "memory", "props"];
+    for (const n of names) {
+      const el = document.getElementById(`panel-${n}`);
+      const btn = document.getElementById(`btn${n.charAt(0).toUpperCase() + n.slice(1)}`);
+      if (n === which) {
+        const open = el.classList.toggle("open");
+        btn.classList.toggle("active", open);
+        if (open && n === "history") refreshHistory();
+        if (open && n === "memory") refreshMemories();
+      } else {
+        el.classList.remove("open");
+        btn.classList.remove("active");
+      }
+    }
+  };
+
+  window.toggleCaptions = () => {
+    state.showCaptions = !state.showCaptions;
+    const btn = document.getElementById("btnSubs");
+    btn.classList.toggle("active", state.showCaptions);
+    btn.textContent = state.showCaptions ? "[subs:on]" : "[subs:off]";
+    setCaption(captionBar.textContent);
+  };
+
+  window.toggleRetro = () => {
+    state.retroFx = !state.retroFx;
+    btnRetro.classList.toggle("active", state.retroFx);
+    btnRetro.textContent = state.retroFx ? "[fx:on]" : "[fx:off]";
+  };
+
+  window.resetChat = async () => {
+    stopPlayback();
+    await apiFetch("/api/reset", { method: "POST" });
+    state.face = "happy";
+    state.prop = null;
+    setMode("idle");
+    setCaption("Fresh chat! (Long-term memories kept)");
+    refreshHistory();
+  };
+
+  document.getElementById("screenWrap").addEventListener("click", () => {
+    wakeToFace(true);
+    state.boopShakeUntil = performance.now() + 420;
+    state.face = Math.random() < 0.5 ? "surprised" : "happy";
+    playBeep(760, 0.04);
+    setTimeout(() => playBeep(960, 0.05), 55);
+  });
+
+  chatInput.addEventListener("input", () => {
+    if (chatInput.value.length > 0 && state.idleScene !== null) {
+      wakeToFace(true);
+    }
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (state.mode !== "idle") return;
+    const rect = canvas.getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / 360));
+    const ny = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / 260));
+    state.targetLookX = nx * 5;
+    state.targetLookY = ny * 3;
+  });
+
+  async function consumeBmoStream(res) {
+    stopPlayback();
+    streamFinished = false;
+    let lastMeta = null;
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl = buffer.indexOf("\n");
+      while (nl !== -1) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (line) {
+          const ev = JSON.parse(line);
+          if (ev.type === "meta") {
+            lastMeta = ev;
+            wakeToFace(false);
+            state.face = ev.face || "happy";
+            state.prop = ev.prop || null;
+            state.propStartTime = performance.now();
+            setCaption(ev.text);
+            refreshHistory();
+            if (ev.saved_memory) refreshMemories();
+          } else if (ev.type === "audio") {
+            enqueuePcm16Chunk(ev.pcm_b64, ev.sr || 24000);
+          } else if (ev.type === "done") {
+            streamFinished = true;
+            if (lastMeta) {
+              const sttStr = lastMeta.stt_sec != null ? `stt ${lastMeta.stt_sec}s | ` : "";
+              const memStr = lastMeta.saved_memory ? ` | saved memory` : "";
+              timingHint.textContent =
+                `:: ${sttStr}brain ${lastMeta.brain_sec}s | audio ${ev.ttfa_ms}ms${memStr}`;
+            }
+            if (scheduledSources.length === 0) setMode("idle");
+          } else if (ev.type === "error") {
+            throw new Error(ev.detail || "TTS stream error");
+          }
+        }
+        nl = buffer.indexOf("\n");
+      }
+    }
+    streamFinished = true;
+    if (scheduledSources.length === 0) setMode("idle");
+  }
+
+  async function sendTextMessage(text) {
+    if (!text.trim() || state.mode === "thinking") return;
+    ensureAudioCtx();
+    wakeToFace(true);
+    state.face = "thinking";
+    setMode("thinking");
+    setCaption("...");
+
+    try {
+      const res = await apiFetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, retro_fx: state.retroFx }),
+      });
+      if (!res.ok) {
+        const errObj = await res.json().catch(() => ({ detail: res.statusText }));
+        throw new Error(errObj.detail || "Chat error");
+      }
+      await consumeBmoStream(res);
+    } catch (err) {
+      state.face = "worried";
+      setMode("idle");
+      setCaption(err.message);
+    }
+  }
+
+  document.getElementById("chatForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = chatInput.value.trim();
+    if (!val) return;
+    chatInput.value = "";
+    sendTextMessage(val);
+  });
+
+  // 16 kHz mono WAV recorder for push-to-talk.
+  let recStream = null, recCtx = null, recNode = null, recChunks = [], isRecording = false;
+
+  function encodeWav16k(float32Samples, srcRate) {
+    const ratio = srcRate / 16000;
+    const outLen = Math.max(1, Math.round(float32Samples.length / ratio));
+    const pcm = new Int16Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const idx = Math.min(float32Samples.length - 1, Math.round(i * ratio));
+      const s = Math.max(-1, Math.min(1, float32Samples[idx]));
+      pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    const buf = new ArrayBuffer(44 + pcm.length * 2);
+    const view = new DataView(buf);
+    const ws = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+    ws(0, "RIFF"); view.setUint32(4, 36 + pcm.length * 2, true);
+    ws(8, "WAVE"); ws(12, "fmt "); view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 16000, true); view.setUint32(28, 32000, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    ws(36, "data"); view.setUint32(40, pcm.length * 2, true);
+    new Int16Array(buf, 44).set(pcm);
+    return new Blob([buf], { type: "audio/wav" });
+  }
+
+  async function startTalking() {
+    if (isRecording || state.mode === "thinking") return;
+    try {
+      ensureAudioCtx();
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = recCtx.createMediaStreamSource(recStream);
+      recNode = recCtx.createScriptProcessor(4096, 1, 1);
+      recChunks = [];
+      recNode.onaudioprocess = (ev) => {
+        if (isRecording) recChunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+      };
+      src.connect(recNode); recNode.connect(recCtx.destination);
+      isRecording = true;
+      wakeToFace(true);
+      state.face = "curious";
+      btnTalk.classList.add("recording");
+      btnTalk.textContent = "[rec]";
+      setMode("listening");
+      setCaption("Listening...");
+      playBeep(700, 0.04);
+    } catch (err) {
+      setCaption(`Mic error: ${err.message}`);
+    }
+  }
+
+  async function stopTalking() {
+    if (!isRecording) return;
+    isRecording = false;
+    btnTalk.classList.remove("recording");
+    btnTalk.textContent = "[mic]";
+    const sampleRate = recCtx ? recCtx.sampleRate : 48000;
+    if (recNode) recNode.disconnect();
+    if (recStream) recStream.getTracks().forEach(t => t.stop());
+    if (recCtx) recCtx.close();
+
+    const totalLen = recChunks.reduce((a, b) => a + b.length, 0);
+    if (totalLen < sampleRate * 0.25) {
+      setMode("idle");
+      setCaption("Hold Spacebar a tiny bit longer so BMO can hear you!");
+      return;
+    }
+    const merged = new Float32Array(totalLen);
+    let offset = 0;
+    for (const c of recChunks) { merged.set(c, offset); offset += c.length; }
+
+    state.face = "thinking";
+    setMode("thinking");
+    setCaption("...");
+    playBeep(520, 0.04);
+
+    try {
+      const form = new FormData();
+      form.append("audio", encodeWav16k(merged, sampleRate), "mic.wav");
+      form.append("retro_fx", String(state.retroFx));
+      const res = await apiFetch("/api/voice", { method: "POST", body: form });
+      if (!res.ok) {
+        const errObj = await res.json().catch(() => ({ detail: res.statusText }));
+        throw new Error(errObj.detail || "Voice error");
+      }
+      await consumeBmoStream(res);
+    } catch (err) {
+      state.face = "worried";
+      setMode("idle");
+      setCaption(err.message);
+    }
+  }
+
+  btnTalk.addEventListener("pointerdown", (e) => { e.preventDefault(); startTalking(); });
+  window.addEventListener("pointerup", () => stopTalking());
+  window.addEventListener("keydown", (e) => {
+    const typing = document.activeElement === chatInput || document.activeElement === memInput;
+    if (e.code === "Space" && !e.repeat && !typing) {
+      e.preventDefault();
+      startTalking();
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "Space" && isRecording) {
+      e.preventDefault();
+      stopTalking();
+    }
+  });
+
+  // 160x105 pixel raster helpers.
+  const INK = "#122823";
+  const BG = "#a4ebd3";
+  const BG_GRID = "#97e1c8";
+
+  function px(x, y, w = 1, h = 1, col = INK) {
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function pxOval(cx, cy, rx, ry, col = INK) {
+    ctx.fillStyle = col;
+    const x0 = Math.round(cx), y0 = Math.round(cy);
+    const ix = Math.ceil(rx), iy = Math.ceil(ry);
+    for (let dy = -iy; dy <= iy; dy++) {
+      for (let dx = -ix; dx <= ix; dx++) {
+        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1.0) {
+          ctx.fillRect(x0 + dx, y0 + dy, 1, 1);
+        }
+      }
+    }
+  }
+
+  function pxRing(cx, cy, r, thickness = 2, col = INK) {
+    ctx.fillStyle = col;
+    const x0 = Math.round(cx), y0 = Math.round(cy);
+    const rOut = r, rIn = Math.max(0, r - thickness);
+    const lim = Math.ceil(rOut);
+    for (let dy = -lim; dy <= lim; dy++) {
+      for (let dx = -lim; dx <= lim; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= rOut * rOut && d2 >= rIn * rIn) ctx.fillRect(x0 + dx, y0 + dy, 1, 1);
+      }
+    }
+  }
+
+  function pxLine(x0, y0, x1, y1, size = 2, col = INK) {
+    ctx.fillStyle = col;
+    let ix0 = Math.round(x0), iy0 = Math.round(y0);
+    const ix1 = Math.round(x1), iy1 = Math.round(y1);
+    const dx = Math.abs(ix1 - ix0), sx = ix0 < ix1 ? 1 : -1;
+    const dy = -Math.abs(iy1 - iy0), sy = iy0 < iy1 ? 1 : -1;
+    let err = dx + dy;
+    const off = Math.floor(size / 2);
+    while (true) {
+      ctx.fillRect(ix0 - off, iy0 - off, size, size);
+      if (ix0 === ix1 && iy0 === iy1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; ix0 += sx; }
+      if (e2 <= dx) { err += dx; iy0 += sy; }
+    }
+  }
+
+  function pxArc(cx, cy, r, a0, a1, size = 2, col = INK) {
+    ctx.fillStyle = col;
+    const steps = Math.max(12, Math.ceil(Math.abs(a1 - a0) * r * 2));
+    const off = Math.floor(size / 2);
+    for (let i = 0; i <= steps; i++) {
+      const a = a0 + ((a1 - a0) * i) / steps;
+      ctx.fillRect(Math.round(cx + Math.cos(a) * r) - off, Math.round(cy + Math.sin(a) * r) - off, size, size);
+    }
+  }
+
+  function drawSprite(rows, ox, oy, palette, scale = 1) {
+    const sx = Math.round(ox), sy = Math.round(oy);
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      for (let c = 0; c < row.length; c++) {
+        const col = palette[row[c]];
+        if (col) {
+          ctx.fillStyle = col;
+          ctx.fillRect(sx + c * scale, sy + r * scale, scale, scale);
+        }
+      }
+    }
+  }
+
+  const SPRITE_COWBOY_HAT = [
+    ".......KKKKK..KKKKK.......",
+    "......KbbbbKKKKbbbbK......",
+    ".....KbbBBBBbbBBBBbbK.....",
+    ".....KbBBBBBBBBBBBBbK.....",
+    "....KbBBBBBBYYBBBBBBbK....",
+    "....KbBBBBYYYYYYBBBBbK....",
+    "....KbBBBBBBYYBBBBBBbK....",
+    "....KRRRRRRRRRRRRRRRRK....",
+    ".KKKKbbbbbbbbbbbbbbbbKKKK.",
+    "KbbbbBBBBBBBBBBBBBBBBbbbbK",
+    ".KKKKKbbbbbbbbbbbbbbKKKKK.",
+    "......KKKKKKKKKKKKKK......",
+  ];
+  const PAL_COWBOY = { K: INK, b: "#7b4620", B: "#a86634", R: "#e64652", Y: "#f7c948" };
+
+  const SPRITE_DETECTIVE_HAT = [
+    ".........KKKKKK.........",
+    "......KKKggggggKKK......",
+    ".....KggGggGggGggGK.....",
+    "....KgGggGggGggGggGK....",
+    "....KggGggGggGggGggK....",
+    "...KggggGggggGggggggK...",
+    ".KKKddddddddddddddddKKK.",
+    "KddddddddddddddddddddddK",
+    ".KKKKKKKKKKKKKKKKKKKKKK.",
+  ];
+  const PAL_DETECTIVE = { K: INK, g: "#6d7d59", G: "#4d5c3d", d: "#3c4a30" };
+
+  const SPRITE_MAGNIFIER = [
+    "...KKKKK.....",
+    "..KwwgggK....",
+    ".KwggggggK...",
+    ".KwggggggK...",
+    ".KgggggggK...",
+    "..KgggggK....",
+    "...KKKKKK....",
+    ".......KKK...",
+    "........KKK..",
+    ".........KKK.",
+    "..........KK.",
+  ];
+  const PAL_MAG = { K: INK, g: "#d8faf0", w: "#ffffff" };
+
+  const SPRITE_PANCAKES = [
+    "......KKKK......",
+    ".....KyyyyK.....",
+    "..KKKKppppKKKK..",
+    ".KppppPPPPppppK.",
+    ".KddddppppddddK.",
+    ".KppppPPPPppppK.",
+    ".KddddppppddddK.",
+    ".KppppPPPPppppK.",
+    "KKwwwwwwwwwwwwKK",
+    ".KKKKKKKKKKKKKK.",
+  ];
+  const PAL_PANCAKE = { K: INK, p: "#d99329", P: "#f5c156", d: "#a66719", y: "#fff199", w: "#f4fbf8" };
+
+  const SPRITE_GHOST_A = [
+    "....KKKK....", "..KKwwwwKK..", ".KwwwwwwwwK.", ".KwKKwwKKwK.", ".KwKKwwKKwK.",
+    ".KwwwwwwwwK.", ".KwwwwwwwwK.", ".KwwwwwwwwK.", ".KwKKwwKKwK.", ".KK..KK..KK.",
+  ];
+  const SPRITE_GHOST_B = [
+    "....KKKK....", "..KKwwwwKK..", ".KwwwwwwwwK.", ".KwKKwwKKwK.", ".KwKKwwKKwK.",
+    ".KwwwwwwwwK.", ".KwwwwwwwwK.", ".KwwwwwwwwK.", ".KKwKKwwKKK.", "..KK..KK....",
+  ];
+  const PAL_GHOST = { K: INK, w: "#effcf7" };
+  const SPRITE_HEART = [".RR.RR.", "RRRRRRR", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."];
+  const SPRITE_STAR = ["....Y....", "....Y....", "..YYYYY..", "YYYYYYYYY", "..YYYYY..", "...YYY...", "..YY.YY..", ".Y.....Y."];
+  const SPRITE_NOTE = ["...KKKK", "...K..K", "...K..K", "...K..K", ".KKK..K", "KKKK.KK", ".KK..KK"];
+  const SPRITE_Z = ["KKKKK", "...K.", "..K..", ".K...", "KKKKK"];
+
+  function drawProp(prop, now, cx, cy, bobY) {
+    if (!prop) return;
+    const age = (now - state.propStartTime) / 1000;
+    const drop = age < 0.45 ? Math.round(-18 * Math.exp(-age * 7) * Math.cos(age * 14)) : 0;
+
+    if (prop === "cowboy") {
+      const hx = cx - 26, hy = cy - 42 + bobY + drop;
+      drawSprite(SPRITE_COWBOY_HAT, hx, hy, PAL_COWBOY, 2);
+      if (Math.floor(now / 260) % 2 === 0) {
+        px(hx + 52, hy + 4, 2, 2, "#fff8d6");
+        px(hx + 51, hy + 5, 4, 1, "#fff8d6");
+        px(hx + 52, hy + 3, 1, 5, "#fff8d6");
+      }
+    } else if (prop === "detective") {
+      drawSprite(SPRITE_DETECTIVE_HAT, cx - 24, cy - 39 + bobY + drop, PAL_DETECTIVE, 2);
+      const mx = cx + 44 + Math.round(Math.sin(now / 450) * 5);
+      const my = cy + 4 + Math.round(Math.cos(now / 600) * 4);
+      drawSprite(SPRITE_MAGNIFIER, mx, my, PAL_MAG, 2);
+    } else if (prop === "pancakes") {
+      const px0 = 10, py0 = 64 + bobY;
+      drawSprite(SPRITE_PANCAKES, px0, py0, PAL_PANCAKE, 2);
+      const f = Math.floor(now / 220) % 4;
+      for (let i = 0; i < 3; i++) {
+        px(px0 + 9 + i * 7 + ((f + i) % 2), py0 - 3 - ((f + i) % 4) * 2, 2, 2, "#4b8575");
+      }
+    } else if (prop === "spooky") {
+      const gx = 12 + Math.floor((now / 90) % 120);
+      const gy = 14 + Math.round(Math.sin(now / 300) * 4);
+      drawSprite(Math.floor(now / 280) % 2 === 0 ? SPRITE_GHOST_A : SPRITE_GHOST_B, gx, gy, PAL_GHOST, 2);
+    } else if (prop === "mirror") {
+      const sweep = Math.floor(((now / 1700) % 1.4) * 190) - 30;
+      for (let y = 0; y < H; y += 2) px(sweep - Math.floor(y * 0.35), y, 14, 2, "rgba(255,255,255,0.34)");
+    } else if (prop === "gaming") {
+      for (let i = 0; i < 3; i++) drawSprite(SPRITE_HEART, 10 + i * 11, 12 + Math.round(Math.sin(now / 260 + i) * 2), { R: "#e64652" }, 1);
+      drawSprite(SPRITE_STAR, 134, 12 + (Math.floor(now / 300) % 2) * 2, { Y: "#f7c948" }, 2);
+    } else if (prop === "music") {
+      for (let i = 0; i < 3; i++) {
+        const phase = (now / 1200 + i * 0.33) % 1;
+        drawSprite(SPRITE_NOTE, 16 + i * 58 + Math.round(Math.sin(now / 250 + i) * 3), Math.round(32 - phase * 18), { K: INK }, 1);
+      }
+    } else if (prop === "sleepy_zzz") {
+      for (let i = 0; i < 3; i++) {
+        const phase = (now / 2000 + i * 0.33) % 1;
+        drawSprite(SPRITE_Z, Math.round(118 + phase * 16), Math.round(34 - phase * 22), { K: INK }, i === 2 ? 2 : 1);
+      }
+      px(10, 12, 15, 8, INK); px(25, 14, 2, 4, INK); px(11, 13, 13, 6, BG);
+      const bars = Math.floor((now / 450) % 4);
+      for (let b = 0; b < bars; b++) px(12 + b * 4, 14, 3, 4, "#2b8a57");
+    }
+  }
+
+  // Idle screensaver scenes (160x105).
+  const SPRITE_BMO_LOGO = [
+    "BBBB..M...M..OOO.",
+    "B...B.MM.MM.O...O",
+    "BBBB..M.M.M.O...O",
+    "B...B.M...M.O...O",
+    "BBBB..M...M..OOO.",
+  ];
+  const SPRITE_MINI_BMO = [
+    "..KKKKKKKK..",
+    ".KttttttttK.",
+    ".KtmmmmmmtK.",
+    ".KtmKmmKmtK.",
+    ".KtmmmmmmtK.",
+    ".KtmKKKKmtK.",
+    ".KttttttttK.",
+    ".KtytttRttK.",
+    ".KttttttttK.",
+    "..KKKKKKKK..",
+    "...K....K...",
+  ];
+  const PAL_MINI_BMO = { K: INK, t: "#53b3a2", m: "#a4ebd3", y: "#f7c948", R: "#e64652" };
+  const SPRITE_CLOUD_LG = [
+    ".....KKKKK......",
+    "...KKwwwwwKK....",
+    ".KKwwwwwwwwwKK..",
+    "KwwwwwwwwwwwwwK.",
+    "KwwwwwssswwwwsK.",
+    ".KKKKKKKKKKKKK..",
+  ];
+  const SPRITE_CLOUD_SM = [
+    "...KKKK...",
+    ".KKwwwwKK.",
+    "KwwwwwwwwK",
+    "KwwwsswwwK",
+    ".KKKKKKKK.",
+  ];
+  const PAL_CLOUD = { K: "#5ea693", w: "#effcf7", s: "#c7f2e4" };
+  const SPRITE_FISH = [
+    "...KKKK...",
+    "K.KoooKK..",
+    "KKooKoooK.",
+    "K.KoooooK.",
+    "...KKKK...",
+  ];
+  const SPRITE_SLIME = [
+    "..KKKK..",
+    ".KrrrrK.",
+    "KrKrrKrK",
+    "KrrrrrrK",
+    "KKKKKKKK",
+  ];
+  const SPRITE_COIN = [
+    ".KKK.",
+    "KyyyK",
+    "KywyK",
+    "KyyyK",
+    ".KKK.",
+  ];
+
+  const dvd = {
+    x: 48, y: 36, vx: 0.58, vy: 0.44,
+    w: 44, h: 20,
+    colorIdx: 0,
+    lastStep: 0,
+    trail: [],
+    burstUntil: 0, burstX: 0, burstY: 0,
+  };
+  const DVD_COLORS = ["#122823", "#c93844", "#246eb9", "#217a4d", "#b87a0e"];
+
+  function drawSceneDvd(now) {
+    px(0, 0, W, H, BG);
+    for (let y = 4; y < H; y += 8) {
+      for (let x = 4; x < W; x += 8) px(x, y, 1, 1, BG_GRID);
+    }
+
+    const dt = dvd.lastStep ? Math.min(40, now - dvd.lastStep) / 16.67 : 1;
+    dvd.lastStep = now;
+    dvd.x += dvd.vx * dt;
+    dvd.y += dvd.vy * dt;
+
+    let hitX = false, hitY = false;
+    if (dvd.x <= 3) { dvd.x = 3; dvd.vx = Math.abs(dvd.vx); hitX = true; }
+    if (dvd.x + dvd.w >= W - 3) { dvd.x = W - 3 - dvd.w; dvd.vx = -Math.abs(dvd.vx); hitX = true; }
+    if (dvd.y <= 3) { dvd.y = 3; dvd.vy = Math.abs(dvd.vy); hitY = true; }
+    if (dvd.y + dvd.h >= H - 3) { dvd.y = H - 3 - dvd.h; dvd.vy = -Math.abs(dvd.vy); hitY = true; }
+
+    if (hitX || hitY) {
+      dvd.colorIdx = (dvd.colorIdx + 1) % DVD_COLORS.length;
+      if (hitX && hitY) {
+        dvd.burstUntil = now + 900;
+        dvd.burstX = dvd.x + dvd.w / 2;
+        dvd.burstY = dvd.y + dvd.h / 2;
+      }
+    }
+
+    if (Math.floor(now / 70) !== Math.floor((now - 16) / 70)) {
+      dvd.trail.push({ x: Math.round(dvd.x + dvd.w / 2), y: Math.round(dvd.y + dvd.h / 2), col: DVD_COLORS[dvd.colorIdx] });
+      if (dvd.trail.length > 7) dvd.trail.shift();
+    }
+    dvd.trail.forEach((pt, idx) => {
+      if (idx % 2 === 0) px(pt.x, pt.y, 2, 2, "#7ccab2");
+    });
+
+    const bx = Math.round(dvd.x), by = Math.round(dvd.y);
+    const col = DVD_COLORS[dvd.colorIdx];
+    px(bx + 2, by + 2, dvd.w, dvd.h, "rgba(18, 40, 35, 0.2)");
+    px(bx, by, dvd.w, dvd.h, INK);
+    px(bx + 2, by + 2, dvd.w - 4, dvd.h - 4, col);
+    px(bx + 3, by + 3, dvd.w - 6, 1, "rgba(255,255,255,0.28)");
+    drawSprite(SPRITE_BMO_LOGO, bx + 5, by + 5, { B: "#effcf7", M: "#effcf7", O: "#effcf7" }, 2);
+
+    if (now < dvd.burstUntil) {
+      const p = 1 - (dvd.burstUntil - now) / 900;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const r = 6 + p * 26;
+        px(dvd.burstX + Math.cos(a) * r, dvd.burstY + Math.sin(a) * r, 3, 3, i % 2 ? "#f7c948" : "#e64652");
+      }
+    }
+  }
+
+  function drawSceneFishing(now) {
+    px(0, 0, W, 62, "#b5f2dd");
+    px(0, 44, W, 18, "#a4ebd3");
+    pxOval(134, 16, 7, 7, "#fff4b8");
+    pxOval(134, 16, 5, 5, "#f7c948");
+    const cx = Math.floor(((now / 70) % (W + 30)) - 20);
+    drawSprite(SPRITE_CLOUD_SM, cx, 10, PAL_CLOUD, 2);
+
+    px(0, 62, W, H - 62, "#4aa898");
+    px(0, 62, W, 2, "#2f7d70");
+    px(0, 78, W, H - 78, "#3b9284");
+    for (let i = 0; i < 9; i++) {
+      const rx = ((i * 23 + Math.floor(now / 120)) % (W + 16)) - 8;
+      const ry = 67 + (i % 4) * 9;
+      px(rx, ry, 8 + (i % 3) * 3, 1, "#8ce3cf");
+    }
+
+    px(0, 56, 54, 6, "#8c5730");
+    px(0, 55, 54, 1, INK);
+    px(0, 62, 54, 1, INK);
+    for (let x = 8; x < 52; x += 10) px(x, 56, 1, 6, "#5e381d");
+    px(10, 63, 5, 42, "#5e381d"); px(42, 63, 5, 42, "#5e381d");
+
+    const cycle = (now / 1000) % 6.5;
+    const isBite = cycle > 4.6 && cycle < 5.6;
+    const isTug = cycle >= 5.1 && cycle < 5.6;
+
+    const bmoX = 24;
+    const bmoY = 34 + (isTug ? -2 : Math.round(Math.sin(now / 600) * 0.6));
+    drawSprite(SPRITE_MINI_BMO, bmoX, bmoY, PAL_MINI_BMO, 2);
+
+    if (isBite) {
+      px(bmoX + 10, bmoY - 12, 3, 7, "#e64652");
+      px(bmoX + 10, bmoY - 3, 3, 3, "#e64652");
+    }
+
+    const tipX = isTug ? 90 : 96;
+    const tipY = isTug ? 24 : 33;
+    pxLine(bmoX + 20, bmoY + 11, tipX, tipY, 2, "#5e381d");
+    const bobX = 96;
+    const bobY = isBite
+      ? 67 + Math.round(Math.sin(now / 45) * 3)
+      : 63 + Math.round(Math.sin(now / 360) * 1.5);
+    pxLine(tipX, tipY, bobX, bobY, 1, INK);
+    px(bobX - 2, bobY - 2, 4, 2, "#e64652");
+    px(bobX - 2, bobY, 4, 2, "#ffffff");
+    px(bobX - 4, 65, 8, 1, "#d8faf0");
+
+    if (isBite) {
+      const sf = Math.floor(now / 90) % 3;
+      px(bobX - 6 - sf * 2, 59 - sf * 2, 2, 2, "#effcf7");
+      px(bobX + 5 + sf * 2, 58 - sf * 2, 2, 2, "#effcf7");
+      px(bobX, 56 - sf, 2, 2, "#effcf7");
+    }
+
+    const f1x = Math.floor(W - ((now / 42) % (W + 30)));
+    const f1y = 82 + Math.round(Math.sin(now / 420) * 3);
+    drawSprite(SPRITE_FISH, f1x, f1y, { K: INK, o: "#f7c948" }, 1);
+
+    const f2x = isBite ? bobX - 6 : Math.floor(((now / 55 + 40) % (W + 30)) - 15);
+    const f2y = isBite ? 71 : 92 + Math.round(Math.cos(now / 500) * 2);
+    drawSprite(SPRITE_FISH, f2x, f2y, { K: INK, o: "#e64652" }, 1);
+  }
+
+  function drawSceneClouds(now) {
+    px(0, 0, W, 38, "#b8f4e0");
+    px(0, 38, W, 36, "#a4ebd3");
+    px(0, 74, W, 31, "#90dfc4");
+
+    const sunX = 24, sunY = 20;
+    const rayPhase = Math.floor(now / 450) % 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + rayPhase * 0.35;
+      px(sunX + Math.cos(a) * 11, sunY + Math.sin(a) * 11, 2, 2, "#f7c948");
+    }
+    pxOval(sunX, sunY, 7, 7, "#f7c948");
+    pxOval(sunX - 1, sunY - 1, 4, 4, "#fff4b8");
+
+    const cBack1 = Math.floor(((now / 95) % (W + 40)) - 30);
+    const cBack2 = Math.floor(((now / 110 + 95) % (W + 40)) - 30);
+    drawSprite(SPRITE_CLOUD_SM, cBack1, 22, PAL_CLOUD, 2);
+    drawSprite(SPRITE_CLOUD_SM, cBack2, 42, PAL_CLOUD, 2);
+
+    const cFront1 = Math.floor(((now / 55 + 20) % (W + 50)) - 40);
+    const cFront2 = Math.floor(((now / 62 + 120) % (W + 50)) - 40);
+    drawSprite(SPRITE_CLOUD_LG, cFront1, 8, PAL_CLOUD, 2);
+    drawSprite(SPRITE_CLOUD_LG, cFront2, 32, PAL_CLOUD, 2);
+
+    const flap = Math.floor(now / 220) % 2;
+    for (let i = 0; i < 2; i++) {
+      const bx = Math.floor(((now / (38 + i * 11) + i * 70) % (W + 24)) - 12);
+      const by = 28 + i * 16 + Math.round(Math.sin(now / 300 + i) * 3);
+      px(bx, by + (flap ? 0 : 1), 2, 1, INK);
+      px(bx + 2, by + 1, 2, 1, INK);
+      px(bx + 4, by + (flap ? 0 : 1), 2, 1, INK);
+    }
+
+    pxOval(38, 106, 62, 24, "#57b08e");
+    pxOval(126, 108, 68, 26, "#429678");
+    const tx = 114;
+    px(tx, 64, 14, 26, "#2c6152");
+    px(tx - 10, 48, 34, 18, "#255748");
+    px(tx - 6, 42, 26, 10, "#2f6e5c");
+    px(tx + 2, 38, 10, 6, "#2f6e5c");
+    px(tx + 5, 70, 3, 4, "#f7c948");
+    px(tx + 2, 54, 3, 3, "#f7c948");
+    px(tx + 10, 56, 3, 3, "#f7c948");
+  }
+
+  function drawSceneArcade(now) {
+    px(0, 0, W, H, BG);
+    const hillOff = Math.floor((now / 60) % 80);
+    for (let x = -hillOff; x < W + 80; x += 80) {
+      pxOval(x + 25, 86, 30, 18, "#8adbc1");
+      pxOval(x + 65, 86, 22, 12, "#7ccfb4");
+    }
+
+    for (let i = 0; i < 3; i++) {
+      drawSprite(SPRITE_HEART, 8 + i * 10, 8, { R: "#e64652" }, 1);
+    }
+
+    px(0, 84, W, 2, INK);
+    px(0, 86, W, H - 86, "#53b3a2");
+    const tileOff = Math.floor((now / 18) % 16);
+    for (let x = -tileOff; x < W + 16; x += 16) {
+      px(x, 86, 2, H - 86, "#367d70");
+      px(x + 2, 94, 14, 2, "#367d70");
+    }
+
+    const period = 190;
+    const slimeX = W + 10 - Math.floor((now / 15) % period);
+    const bmoX = 24;
+    const dist = slimeX - bmoX;
+    let jumpH = 0;
+    if (dist > -18 && dist < 34) {
+      const t = (dist + 18) / 52;
+      jumpH = Math.round(Math.sin(t * Math.PI) * 26);
+    }
+
+    const runBob = jumpH > 0 ? 0 : (Math.floor(now / 110) % 2) * 2;
+    drawSprite(SPRITE_MINI_BMO, bmoX, 62 - jumpH - runBob, PAL_MINI_BMO, 2);
+
+    const squish = Math.floor(now / 150) % 2;
+    drawSprite(SPRITE_SLIME, slimeX, 74 + squish, { K: INK, r: "#e64652" }, 2);
+
+    const coinX = W + 20 - Math.floor(((now / 15) + 95) % period);
+    const coinY = 46 + Math.round(Math.sin(now / 180) * 3);
+    if (Math.abs(coinX - bmoX) < 14 && jumpH > 6) {
+      px(coinX + 3, coinY - 4, 2, 2, "#f7c948");
+      px(coinX - 2, coinY + 2, 2, 2, "#fff4b8");
+      px(coinX + 8, coinY + 2, 2, 2, "#fff4b8");
+    } else {
+      drawSprite(SPRITE_COIN, coinX, coinY, { K: INK, y: "#f7c948", w: "#fff8d6" }, 2);
+    }
+  }
+
+  const STAR_FIELD = Array.from({ length: 28 }, (_, i) => ({
+    x: (i * 37 + 13) % (W - 8) + 4,
+    y: (i * 23 + 7) % 68 + 4,
+    phase: i * 310,
+    big: i % 5 === 0,
+  }));
+
+  function drawSceneStargazing(now) {
+    px(0, 0, W, H, "#16332d");
+    px(0, 56, W, 24, "#1d423a");
+
+    for (const s of STAR_FIELD) {
+      const on = Math.floor((now + s.phase) / 520) % 3 !== 0;
+      if (!on) continue;
+      if (s.big) {
+        const cross = Math.floor((now + s.phase) / 400) % 2 === 0;
+        px(s.x, s.y, 1, 1, "#effcf7");
+        if (cross) {
+          px(s.x - 1, s.y, 3, 1, "#a4ebd3");
+          px(s.x, s.y - 1, 1, 3, "#a4ebd3");
+        }
+      } else {
+        px(s.x, s.y, 1, 1, "#a4ebd3");
+      }
+    }
+
+    pxOval(28, 22, 9, 9, "#f7e38d");
+    pxOval(32, 19, 8, 8, "#16332d");
+
+    const shootCycle = (now / 1000) % 4.5;
+    if (shootCycle < 0.75) {
+      const p = shootCycle / 0.75;
+      const sx = Math.round(145 - p * 95);
+      const sy = Math.round(10 + p * 38);
+      px(sx, sy, 3, 2, "#ffffff");
+      px(sx + 4, sy - 2, 4, 1, "#a4ebd3");
+      px(sx + 9, sy - 4, 4, 1, "#53b3a2");
+    }
+
+    pxOval(82, 114, 96, 36, "#0e211d");
+    const bx = 104, by = 71;
+    drawSprite(SPRITE_MINI_BMO, bx, by, { K: "#0a1714", t: "#367d70", m: "#a4ebd3", y: "#f7c948", R: "#e64652" }, 2);
+  }
+
+  function drawIdleScene(scene, now) {
+    if (scene === "bmo_dvd") drawSceneDvd(now);
+    else if (scene === "fishing") drawSceneFishing(now);
+    else if (scene === "clouds") drawSceneClouds(now);
+    else if (scene === "arcade") drawSceneArcade(now);
+    else if (scene === "stargazing") drawSceneStargazing(now);
+  }
+
+  function renderFrame(now) {
+    if (state.mode === "idle") {
+      const idleMs = now - state.lastActivityAt;
+      if (state.idleScene === null && idleMs > IDLE_ENTER_MS) {
+        const pick = IDLE_SCENES[Math.floor(Math.random() * IDLE_SCENES.length)];
+        startIdleScene(pick, false);
+      } else if (state.idleScene !== null && !state.idleScenePinned) {
+        if (now - state.idleSceneStartedAt > IDLE_ROTATE_MS) {
+          if (Math.random() < 0.25) {
+            wakeToFace(true);
+          } else {
+            const others = IDLE_SCENES.filter(s => s !== state.idleScene);
+            const next = others[Math.floor(Math.random() * others.length)];
+            startIdleScene(next, false);
+          }
+        }
+      }
+    } else if (state.idleScene !== null) {
+      wakeToFace(false);
+    }
+
+    if (state.idleScene !== null) {
+      drawIdleScene(state.idleScene, now);
+      if (now < state.sceneFlashUntil) {
+        const yBand = Math.floor(((state.sceneFlashUntil - now) / 170) * H);
+        px(0, 0, W, H, "rgba(234, 255, 247, 0.22)");
+        px(0, yBand, W, 6, "#effcf7");
+      }
+      requestAnimationFrame(renderFrame);
+      return;
+    }
+
+    if (state.mode === "speaking" && analyser && analyserData) {
+      analyser.getByteTimeDomainData(analyserData);
+      let sumSq = 0;
+      for (let i = 0; i < analyserData.length; i++) {
+        const v = (analyserData[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / analyserData.length);
+      state.mouthOpen += (Math.min(1, rms * 10.5) - state.mouthOpen) * 0.48;
+    } else {
+      state.mouthOpen *= 0.78;
+    }
+
+    if (now >= state.nextBlinkAt) {
+      state.blinkProgress = 1;
+      state.nextBlinkAt = now + (Math.random() < 0.22 ? 220 : 2400 + Math.random() * 3200);
+    } else if (state.blinkProgress > 0) {
+      state.blinkProgress = Math.max(0, state.blinkProgress - 0.16);
+    }
+
+    if (state.mode === "idle") {
+      if (now >= state.nextIdleQuirkAt) {
+        state.targetLookX = (Math.random() - 0.5) * 10;
+        state.targetLookY = (Math.random() - 0.5) * 6;
+        if (Math.random() < 0.25 && !state.prop) state.idleNoteUntil = now + 2600;
+        state.nextIdleQuirkAt = now + 4500 + Math.random() * 5500;
+      }
+    } else if (state.mode === "thinking") {
+      state.targetLookX = Math.sin(now / 260) * 8;
+      state.targetLookY = -3;
+    } else if (state.mode === "listening") {
+      state.targetLookX = 0;
+      state.targetLookY = 1;
+    }
+
+    state.lookX += (state.targetLookX - state.lookX) * 0.15;
+    state.lookY += (state.targetLookY - state.lookY) * 0.15;
+
+    const idleSec = (now - state.lastActivityAt) / 1000;
+    const effectiveFace = state.mode === "idle" && idleSec > 50 ? "sleepy" : state.face;
+    const effectiveProp =
+      state.mode === "idle" && idleSec > 50
+        ? "sleepy_zzz"
+        : state.prop || (now < state.idleNoteUntil ? "music" : null);
+
+    px(0, 0, W, H, BG);
+    for (let y = 4; y < H; y += 8) {
+      for (let x = 4; x < W; x += 8) px(x, y, 1, 1, BG_GRID);
+    }
+
+    const bobY = Math.round(Math.sin(now / 650) * 1.4);
+    const shakeX = now < state.boopShakeUntil ? Math.round(Math.sin(now / 28) * 3) : 0;
+    const cx = 80 + Math.round(state.lookX * 0.5) + shakeX;
+    const cy = 51 + Math.round(state.lookY * 0.5) + bobY;
+
+    if (effectiveProp === "mirror" || effectiveProp === "spooky") {
+      drawProp(effectiveProp, now, cx, cy, bobY);
+    }
+
+    const eyeLX = cx - 28 + Math.round(state.lookX * 0.4);
+    const eyeRX = cx + 28 + Math.round(state.lookX * 0.4);
+    const eyeY = cy - 7 + Math.round(state.lookY * 0.4);
+    const isBlinking = state.blinkProgress > 0.35 && effectiveFace !== "surprised";
+
+    if (["love", "proud", "happy", "excited"].includes(effectiveFace)) {
+      pxOval(eyeLX - 6, eyeY + 11, 5, 2.5, "rgba(230, 70, 82, 0.28)");
+      pxOval(eyeRX + 6, eyeY + 11, 5, 2.5, "rgba(230, 70, 82, 0.28)");
+    }
+
+    if (isBlinking) {
+      px(eyeLX - 6, eyeY, 12, 3, INK);
+      px(eyeRX - 6, eyeY, 12, 3, INK);
+    } else if (effectiveFace === "excited") {
+      const f = Math.floor(now / 180) % 2;
+      drawSprite(SPRITE_STAR, eyeLX - 5, eyeY - 4 + f, { Y: INK }, 1);
+      drawSprite(SPRITE_STAR, eyeRX - 5, eyeY - 4 + (1 - f), { Y: INK }, 1);
+    } else if (effectiveFace === "love") {
+      pxArc(eyeLX, eyeY + 3, 6, Math.PI * 1.15, Math.PI * 1.85, 3, INK);
+      pxArc(eyeRX, eyeY + 3, 6, Math.PI * 1.15, Math.PI * 1.85, 3, INK);
+      if (Math.floor(now / 320) % 2 === 0) {
+        px(eyeLX - 13, eyeY - 6, 3, 1, INK); px(eyeLX - 12, eyeY - 7, 1, 3, INK);
+        px(eyeRX + 11, eyeY - 6, 3, 1, INK); px(eyeRX + 12, eyeY - 7, 1, 3, INK);
+      }
+    } else if (effectiveFace === "proud") {
+      pxArc(eyeLX, eyeY + 3, 6, Math.PI * 1.15, Math.PI * 1.85, 3, INK);
+      pxArc(eyeRX, eyeY + 3, 6, Math.PI * 1.15, Math.PI * 1.85, 3, INK);
+    } else if (effectiveFace === "sleepy") {
+      pxArc(eyeLX, eyeY - 1, 6, Math.PI * 0.15, Math.PI * 0.85, 3, INK);
+      pxArc(eyeRX, eyeY - 1, 6, Math.PI * 0.15, Math.PI * 0.85, 3, INK);
+    } else if (effectiveFace === "surprised") {
+      pxRing(eyeLX, eyeY, 7, 2.5, INK); pxRing(eyeRX, eyeY, 7, 2.5, INK);
+      px(eyeLX - 1, eyeY - 1, 3, 3, INK); px(eyeRX - 1, eyeY - 1, 3, 3, INK);
+    } else if (effectiveFace === "curious") {
+      pxOval(eyeLX, eyeY, 4, 4.5, INK);
+      pxRing(eyeRX, eyeY - 1, 6, 2.2, INK);
+      px(eyeRX - 1, eyeY - 2, 3, 3, INK);
+    } else if (effectiveFace === "detective" || effectiveFace === "mischievous") {
+      px(eyeLX - 6, eyeY + 1, 12, 3, INK); px(eyeRX - 6, eyeY + 1, 12, 3, INK);
+      px(eyeLX - 3, eyeY + 4, 6, 3, INK);  px(eyeRX - 3, eyeY + 4, 6, 3, INK);
+      if (effectiveFace === "detective") {
+        pxLine(eyeLX - 7, eyeY - 6, eyeLX + 5, eyeY - 3, 2, INK);
+        pxLine(eyeRX + 7, eyeY - 6, eyeRX - 5, eyeY - 3, 2, INK);
+      }
+    } else {
+      pxOval(eyeLX, eyeY, 4, 5, INK); pxOval(eyeRX, eyeY, 4, 5, INK);
+      px(eyeLX - 2, eyeY - 3, 2, 2, "#eafff7"); px(eyeRX - 2, eyeY - 3, 2, 2, "#eafff7");
+      if (effectiveFace === "worried" || effectiveFace === "sad") {
+        pxLine(eyeLX - 7, eyeY - 5, eyeLX + 4, eyeY - 9, 2, INK);
+        pxLine(eyeRX + 7, eyeY - 5, eyeRX - 4, eyeY - 9, 2, INK);
+      }
+      if (effectiveFace === "sad") px(eyeLX - 3, eyeY + 7 + Math.floor(((now / 850) % 1) * 10), 2, 3, "#4ba3e3");
+      if (effectiveFace === "worried") px(eyeRX + 11, eyeY - 6 + Math.round(Math.sin(now / 260)), 2, 3, "#4ba3e3");
+    }
+
+    const mouthY = cy + 12;
+    if (state.mouthOpen > 0.08) {
+      const mh = Math.round(4 + state.mouthOpen * 11);
+      const mw = Math.round(9 + state.mouthOpen * 7);
+      px(cx - mw, mouthY - 2, mw * 2, 2, INK);
+      for (let dy = 0; dy <= mh; dy++) {
+        const t = dy / Math.max(1, mh);
+        const half = Math.max(2, Math.round(mw * Math.sqrt(Math.max(0, 1 - t * t))));
+        px(cx - half, mouthY + dy, half * 2, 1, "#1a5244");
+        px(cx - half, mouthY + dy, 2, 1, INK);
+        px(cx + half - 2, mouthY + dy, 2, 1, INK);
+        if (dy >= mh - 1) px(cx - half, mouthY + dy, half * 2, 1, INK);
+      }
+      if (mh >= 7) {
+        const tw = Math.max(3, Math.round(mw * 0.45));
+        px(cx - tw, mouthY + mh - 4, tw * 2, 3, "#62cfa5");
+      }
+    } else if (state.mode === "thinking") {
+      for (let i = -1; i <= 1; i++) {
+        px(cx + i * 8 - 2, mouthY + Math.round(Math.sin(now / 180 + i * 1.2) * 2.5), 4, 4, INK);
+      }
+    } else if (["happy", "proud", "love", "excited"].includes(effectiveFace)) {
+      pxArc(cx, mouthY - 4, 11, Math.PI * 0.18, Math.PI * 0.82, 3, INK);
+    } else if (effectiveFace === "sad") {
+      pxArc(cx, mouthY + 9, 9, Math.PI * 1.2, Math.PI * 1.8, 2, INK);
+    } else if (effectiveFace === "worried") {
+      for (let dx = -10; dx <= 10; dx += 2) px(cx + dx, mouthY + 2 + Math.round(Math.sin(dx * 0.65) * 1.5), 2, 2, INK);
+    } else if (effectiveFace === "surprised") {
+      pxRing(cx, mouthY + 3, 5, 2, INK);
+    } else if (effectiveFace === "mischievous") {
+      pxArc(cx - 5, mouthY, 5, 0.1, Math.PI * 0.9, 2, INK);
+      pxArc(cx + 5, mouthY, 5, 0.1, Math.PI * 0.9, 2, INK);
+    } else {
+      px(cx - 8, mouthY + 1, 16, 3, INK);
+    }
+
+    if (state.mode === "listening" && Math.floor(now / 260) % 2 === 0) {
+      px(2, 2, W - 4, 2, "#e64652"); px(2, H - 4, W - 4, 2, "#e64652");
+      px(2, 2, 2, H - 4, "#e64652"); px(W - 4, 2, 2, H - 4, "#e64652");
+    }
+
+    if (effectiveProp && effectiveProp !== "mirror" && effectiveProp !== "spooky") {
+      drawProp(effectiveProp, now, cx, cy, bobY);
+    }
+
+    if (now < state.sceneFlashUntil) {
+      const yBand = Math.floor(((state.sceneFlashUntil - now) / 150) * H);
+      px(0, yBand, W, 5, "#effcf7");
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>

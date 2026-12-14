@@ -1,0 +1,26 @@
+[project]
+name = "bmo-app"
+version = "0.1.0"
+description = "Live BMO companion server: Tinker DPO brain, CUDA-graph Qwen3-TTS + robot DSP, Whisper ears, and 160x105 pixel CRT UI"
+requires-python = ">=3.12"
+authors = [
+    { name = "Dragos Sorescu", email = "130182546+Sxres@users.noreply.github.com" },
+]
+dependencies = [
+    "fastapi>=0.115.0",
+    "faster-qwen3-tts>=0.1.0",
+    "faster-whisper>=1.1.0",
+    "numpy>=2.0.0",
+    "python-multipart>=0.0.9",
+    "qwen-tts>=0.0.5",
+    "scipy>=1.14.0",
+    "soundfile>=0.12.1",
+    "tinker>=0.40.0",
+    "tml-renderers>=0.5.0",
+    "torch>=2.5.0",
+    "uvicorn>=0.32.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.13.0"]
+build-backend = "uv_build"

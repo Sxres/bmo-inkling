@@ -1,0 +1,15 @@
+[project]
+name = "bmo-training"
+version = "0.1.0"
+description = "LoRA SFT and on-policy DPO post-training pipeline turning Inkling-2-Mini-Base into BMO"
+requires-python = ">=3.12"
+authors = [
+    { name = "Dragos Sorescu", email = "130182546+Sxres@users.noreply.github.com" },
+]
+dependencies = [
+    "tinker-cookbook>=0.8.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.13.0"]
+build-backend = "uv_build"

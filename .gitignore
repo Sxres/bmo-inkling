@@ -1,0 +1,26 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Secrets & environment
+.env
+.env.*
+
+# Local training data, transcripts, checkpoints, audio clips, and private logs
+data/
+runs/
+voices/
+memory/
+outputs/
+documentation/
+*.wav
+*.mp3
+*.mp4
+*.jsonl
+*.tar
+*.tar.gz
