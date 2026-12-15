@@ -46,7 +46,19 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
     .console {
+      position: relative;
+      z-index: 1;
       width: min(520px, 95vw);
       background: var(--surface);
       border: 1px solid var(--border);
@@ -121,6 +133,8 @@
     .caption-bar.hidden { opacity: 0; }
 
     .dock {
+      position: relative;
+      z-index: 1;
       width: min(520px, 95vw);
       margin-top: 10px;
       display: flex;
@@ -394,14 +408,19 @@
     .status-foot {
       text-align: center;
       font-size: 10.5px;
-      color: var(--muted);
+      color: #889992;
       min-height: 15px;
+      background: rgba(10, 11, 11, 0.72);
+      padding: 2px 6px;
     }
     .credit-foot {
       text-align: center;
       font-size: 10.5px;
-      color: var(--muted);
+      color: #889992;
       margin-top: 2px;
+      background: rgba(10, 11, 11, 0.72);
+      padding: 2px 6px;
+      align-self: center;
     }
     .credit-foot a {
       color: var(--text);
@@ -411,6 +430,7 @@
     .credit-foot a:hover { color: var(--screen); }
 
     body.kiosk { padding: 0; background: var(--screen); }
+    body.kiosk #bgCanvas { display: none !important; }
     body.kiosk .console { width: 100vw; height: 100vh; border-radius: 0; border: none; padding: 0; box-shadow: none; }
     body.kiosk .bezel { height: 100%; border: none; border-radius: 0; padding: 0; }
     body.kiosk .screen-wrap { height: 100%; aspect-ratio: auto; border: none; border-radius: 0; }
@@ -418,6 +438,7 @@
   </style>
 </head>
 <body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
   <div class="console">
     <div class="bezel">
       <div class="screen-wrap" id="screenWrap" title="Click to boop BMO">
@@ -1836,6 +1857,136 @@
   }
 
   requestAnimationFrame(renderFrame);
+})();
+
+// Flowing topographic dot pattern background.
+(() => {
+  const art = document.getElementById("bgCanvas");
+  if (!art || document.body.classList.contains("kiosk")) return;
+  const ctx = art.getContext("2d");
+
+  const W = 1024;
+  const H = 768;
+  const seed = 795766;
+  const bgColor = "#0a0b0b";
+  const dotColor = "#24473f";
+  const layer = {
+    size: 4,
+    gap: 1,
+    range: 74,
+    x: 0,
+    y: 1,
+    speed: 0.93,
+    phase: 45.92508441600078,
+    scale: 107,
+    cut: 65,
+    salt: 100896,
+  };
+
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let playing = !motion.matches;
+  let frame = 0;
+  let lastPaint = 0;
+  let needsDraw = true;
+
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+
+  function hash(x, y, s) {
+    let v = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 144269);
+    v = Math.imul(v ^ (v >>> 13), 1274126177);
+    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function noise(x, y, s) {
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    let u = x - i;
+    let v = y - j;
+    u = u * u * (3 - 2 * u);
+    v = v * v * (3 - 2 * v);
+    const a = hash(i, j, s);
+    const b = hash(i + 1, j, s);
+    const c = hash(i, j + 1, s);
+    const d = hash(i + 1, j + 1, s);
+    return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+  }
+
+  function snakeField(x, y, s) {
+    const u = x / layer.scale + layer.phase;
+    const v = y / layer.scale + layer.phase * 0.41;
+    const n = noise(u, v, s);
+    return clamp(1 - Math.abs(n + 0.16 * noise(u * 2, v * 2, s + 9) - 0.56) * 6);
+  }
+
+  function draw() {
+    if (!art.width || !art.height) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, art.width, art.height);
+
+    // Cover-scale the 1024x768 dot grid across the full viewport.
+    const zoom = Math.max(art.width / W, art.height / H);
+    ctx.setTransform(zoom, 0, 0, zoom, (art.width - W * zoom) / 2, (art.height - H * zoom) / 2);
+    ctx.fillStyle = dotColor;
+
+    const s = seed + layer.salt;
+    const size = layer.size;
+    const step = Math.max(3, size + layer.gap);
+    const cut = layer.cut / 100;
+    const range = layer.range / 100;
+
+    let path = new Path2D();
+    let count = 0;
+    for (let j = Math.floor((-size - layer.y) / step); j <= (H + size - layer.y) / step; j++) {
+      const y = j * step + layer.y;
+      for (let i = Math.floor((-size - layer.x) / step); i <= (W + size - layer.x) / step; i++) {
+        const x = i * step + layer.x;
+        const f = snakeField(x, y, s);
+        if (f < cut) continue;
+        const r = (size * (1 - (1 - f) * range)) / 2;
+        if (r < 0.175) continue;
+        path.moveTo(x + r, y);
+        path.arc(x, y, r, 0, Math.PI * 2);
+        if (++count % 400 === 0) {
+          ctx.fill(path);
+          path = new Path2D();
+        }
+      }
+    }
+    if (count % 400 !== 0) ctx.fill(path);
+    needsDraw = false;
+  }
+
+  function tick(now) {
+    frame = 0;
+    if (needsDraw || (playing && now - lastPaint >= 32)) {
+      const dt = lastPaint ? Math.min((now - lastPaint) / 1000, 0.1) : 0;
+      if (playing) layer.phase += dt * layer.speed * 0.32;
+      draw();
+      lastPaint = now;
+    }
+    if (playing) frame = requestAnimationFrame(tick);
+  }
+
+  function schedule() {
+    needsDraw = true;
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+
+  function fit() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    art.width = Math.max(1, Math.round(art.clientWidth * dpr));
+    art.height = Math.max(1, Math.round(art.clientHeight * dpr));
+    schedule();
+  }
+
+  new ResizeObserver(fit).observe(art);
+  motion.addEventListener("change", () => {
+    playing = !motion.matches;
+    lastPaint = 0;
+    schedule();
+  });
+  fit();
 })();
 </script>
 </body>
