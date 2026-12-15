@@ -12,13 +12,15 @@
   />
   <style>
     :root {
-      --bg: #0a0b0b;
-      --surface: #0f1111;
-      --surface-2: #151918;
-      --border: #252b29;
-      --border-hi: #42504b;
-      --text: #e2ebe7;
-      --muted: #6f7d77;
+      --bg: #f3efe6;
+      --surface: #faf8f3;
+      --surface-2: #eae5d9;
+      --border: #cbc4b4;
+      --border-hi: #8a8475;
+      --text: #162320;
+      --muted: #646f6a;
+      --accent: #1d6f5e;
+      --accent-soft: #dff3eb;
       --shell: #53b3a2;
       --shell-dark: #3f9687;
       --shell-hi: #64c4b3;
@@ -158,9 +160,9 @@
       background: var(--surface);
       transition: border-color 0.12s;
     }
-    .prompt-box:focus-within { border-color: var(--screen); }
+    .prompt-box:focus-within { border-color: var(--accent); }
     .prompt-glyph {
-      color: var(--screen);
+      color: var(--accent);
       font-size: 13px;
       font-weight: 600;
       user-select: none;
@@ -195,15 +197,15 @@
       white-space: nowrap;
       transition: background 0.1s, border-color 0.1s, color 0.1s;
     }
-    .btn:hover { background: var(--surface-2); border-color: var(--border-hi); color: var(--screen); }
-    .btn:active { background: #1d2422; }
+    .btn:hover { background: var(--surface-2); border-color: var(--border-hi); color: var(--accent); }
+    .btn:active { background: #dfd9cb; }
     .btn-primary {
       background: var(--screen);
       color: var(--ink);
-      border-color: var(--screen);
+      border-color: var(--ink);
       font-weight: 600;
     }
-    .btn-primary:hover { background: #bdf3e1; border-color: #bdf3e1; color: var(--ink); }
+    .btn-primary:hover { background: #8ee0c4; border-color: var(--ink); color: var(--ink); }
     .btn-mic.recording {
       background: var(--red);
       color: #fff;
@@ -241,9 +243,9 @@
     }
     .tbtn:hover { color: var(--text); background: var(--surface-2); }
     .tbtn.active {
-      color: var(--screen);
-      background: var(--surface-2);
-      border-color: var(--border);
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: #9bc8b8;
     }
 
     .vol-wrap {
@@ -256,7 +258,7 @@
       user-select: none;
       padding: 2px 4px;
     }
-    .vol-wrap:hover { color: var(--screen); }
+    .vol-wrap:hover { color: var(--accent); }
     .vol-meter {
       letter-spacing: -0.02em;
       pointer-events: none;
@@ -290,7 +292,7 @@
       margin: 0;
       font-size: 11.5px;
       font-weight: 600;
-      color: var(--screen);
+      color: var(--accent);
       white-space: nowrap;
     }
     .panel-rule {
@@ -322,8 +324,8 @@
       line-height: 1.45;
     }
     .msg-row.assistant {
-      background: #121716;
-      border-left-color: var(--screen);
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
     }
     .msg-meta {
       display: flex;
@@ -333,7 +335,7 @@
       color: var(--muted);
     }
     .msg-who { font-weight: 600; color: var(--text); }
-    .msg-row.assistant .msg-who { color: var(--screen); }
+    .msg-row.assistant .msg-who { color: var(--accent); }
     .msg-tag {
       font-size: 10.5px;
       color: var(--muted);
@@ -357,7 +359,7 @@
       font-size: 12px;
       outline: none;
     }
-    .mem-form input:focus { border-color: var(--screen); }
+    .mem-form input:focus { border-color: var(--accent); }
     .mem-list {
       display: flex;
       flex-direction: column;
@@ -403,22 +405,22 @@
       font-size: 11px;
       cursor: pointer;
     }
-    .chip:hover { border-color: var(--screen); color: var(--screen); }
+    .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
     .status-foot {
       text-align: center;
       font-size: 10.5px;
-      color: #889992;
+      color: var(--muted);
       min-height: 15px;
-      background: rgba(10, 11, 11, 0.72);
+      background: rgba(243, 239, 230, 0.85);
       padding: 2px 6px;
     }
     .credit-foot {
       text-align: center;
       font-size: 10.5px;
-      color: #889992;
+      color: var(--muted);
       margin-top: 2px;
-      background: rgba(10, 11, 11, 0.72);
+      background: rgba(243, 239, 230, 0.85);
       padding: 2px 6px;
       align-self: center;
     }
@@ -427,7 +429,7 @@
       text-decoration: none;
       transition: color 0.1s;
     }
-    .credit-foot a:hover { color: var(--screen); }
+    .credit-foot a:hover { color: var(--accent); }
 
     body.kiosk { padding: 0; background: var(--screen); }
     body.kiosk #bgCanvas { display: none !important; }
@@ -1868,8 +1870,8 @@
   const W = 1024;
   const H = 768;
   const seed = 795766;
-  const bgColor = "#0a0b0b";
-  const dotColor = "#24473f";
+  const bgColor = "#f3efe6";
+  const dotColor = "#c8c2b3";
   const layer = {
     size: 4,
     gap: 1,
