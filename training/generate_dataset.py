@@ -15,7 +15,7 @@ from tinker_cookbook.renderers.base import get_text_content
 from tinker_cookbook.renderers.tml_v0 import TmlV0Renderer
 from tinker_cookbook.tokenizer_utils import get_tokenizer
 
-from bmo_training.bmo_constitution import (
+from bmo_constitution import (
     BMO_FACES,
     FACE_TAG_RE,
     build_generation_messages,
@@ -25,7 +25,7 @@ from bmo_training.bmo_constitution import (
 )
 
 DEFAULT_TEACHER_MODEL = "thinkingmachines/Inkling-2-Small"
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_ANCHORS_PATH = PROJECT_ROOT / "data" / "bmo_show_lines.txt"
 DEFAULT_OUTPUT_PATH = PROJECT_ROOT / "data" / "bmo_preview.jsonl"
 

@@ -16,9 +16,9 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
-from bmo_app.brain import BmoBrain, BrainReply
-from bmo_app.ears import BmoEars
-from bmo_app.public_guard import (
+from brain import BmoBrain, BrainReply
+from ears import BmoEars
+from public_guard import (
     MAX_PUBLIC_AUDIO_BYTES,
     MAX_PUBLIC_TEXT_CHARS,
     PublicSessionStore,
@@ -26,7 +26,7 @@ from bmo_app.public_guard import (
     VisitorSession,
     extract_client_ip,
 )
-from bmo_app.voice_engine import BmoVoiceEngine
+from voice_engine import BmoVoiceEngine
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 

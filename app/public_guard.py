@@ -9,7 +9,7 @@ from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from bmo_app.memory import HistoryEntry, extract_memory_fact
+from memory import HistoryEntry, extract_memory_fact
 
 _SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 

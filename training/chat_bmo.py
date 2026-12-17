@@ -12,10 +12,10 @@ from tinker_cookbook import checkpoint_utils, model_info, renderers
 from tinker_cookbook.renderers.base import Message, get_text_content
 from tinker_cookbook.tokenizer_utils import get_tokenizer
 
-from bmo_training.bmo_constitution import FACE_TAG_RE
+from bmo_constitution import FACE_TAG_RE
 
 BASE_MODEL = "thinkingmachines/Inkling-2-Mini-Base"
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_LOG_DIR = PROJECT_ROOT / "runs" / "bmo_sft"
 
 BMO_ASCII_FACES: dict[str, str] = {

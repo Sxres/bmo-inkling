@@ -17,7 +17,7 @@ from tinker_cookbook.renderers.base import Message, get_text_content
 from tinker_cookbook.renderers.tml_v0 import TmlV0Renderer
 from tinker_cookbook.tokenizer_utils import get_tokenizer
 
-from bmo_training.bmo_constitution import (
+from bmo_constitution import (
     BANNED_SLOP_PHRASES,
     BMO_CONSTITUTION,
     BMO_FACES,
@@ -28,7 +28,7 @@ from bmo_training.bmo_constitution import (
 
 BASE_MODEL = "thinkingmachines/Inkling-2-Mini-Base"
 DEFAULT_JUDGE_MODEL = "thinkingmachines/Inkling-2-Small"
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_SFT_LOG_DIR = PROJECT_ROOT / "runs" / "bmo_sft_v2"
 DEFAULT_SFT_DATA = PROJECT_ROOT / "data" / "bmo_conversations_v2.jsonl"
 DEFAULT_ANCHORS = PROJECT_ROOT / "data" / "bmo_show_lines.txt"

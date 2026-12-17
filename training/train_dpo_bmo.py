@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal, cast, override
 
 import chz
-import datasets  # pyright: ignore[reportMissingTypeStubs]
+from datasets.arrow_dataset import Dataset  # pyright: ignore[reportMissingTypeStubs]
 from tinker_cookbook import checkpoint_utils, cli_utils, model_info
 from tinker_cookbook.preference import train_dpo
 from tinker_cookbook.preference.dpo_datasets import DPODatasetBuilderFromComparisons
@@ -18,7 +18,7 @@ from tinker_cookbook.renderers.base import Message
 from tinker_cookbook.supervised.types import ChatDatasetBuilderCommonConfig
 
 BASE_MODEL = "thinkingmachines/Inkling-2-Mini-Base"
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_SFT_LOG_DIR = PROJECT_ROOT / "runs" / "bmo_sft_v2"
 DEFAULT_DPO_DATA = PROJECT_ROOT / "data" / "bmo_dpo_pairs.jsonl"
 DEFAULT_DPO_LOG_DIR = PROJECT_ROOT / "runs" / "bmo_dpo"
@@ -33,7 +33,7 @@ class BmoJsonlComparisonBuilder(ComparisonDatasetBuilder):
     @override
     def get_train_and_test_datasets(
         self,
-    ) -> tuple[datasets.Dataset, datasets.Dataset | None]:
+    ) -> tuple[Dataset, Dataset | None]:
         rows: list[dict[str, str]] = []
         path = Path(self.file_path)
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -48,7 +48,7 @@ class BmoJsonlComparisonBuilder(ComparisonDatasetBuilder):
                 }
             )
 
-        ds = datasets.Dataset.from_list(rows).shuffle(seed=self.shuffle_seed)  # pyright: ignore[reportUnknownMemberType]
+        ds = Dataset.from_list(rows).shuffle(seed=self.shuffle_seed)  # pyright: ignore[reportUnknownMemberType]
         if self.test_size > 0 and len(ds) > self.test_size + 2:
             test_ds = ds.select(range(self.test_size))  # pyright: ignore[reportUnknownMemberType]
             train_ds = ds.select(range(self.test_size, len(ds)))  # pyright: ignore[reportUnknownMemberType]
@@ -243,7 +243,7 @@ def main() -> None:
     train_dpo.main(config)
     print(
         "\nDone. Chat with the DPO checkpoint:\n"
-        + f"    uv run python src/bmo_training/chat_bmo.py --log-dir {args.log_dir}"
+        + f"    uv run python chat_bmo.py --log-dir {args.log_dir}"
     )
 
 

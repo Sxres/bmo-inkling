@@ -11,9 +11,9 @@ from typing import cast
 import tinker
 from tml_renderers.tokenizers import H200kBaseChatTokenizer
 
-from bmo_app.memory import BmoMemoryStore
+from memory import BmoMemoryStore
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DPO_CHECKPOINT_PATHS: tuple[Path, ...] = (
     REPO_ROOT / "training" / "runs" / "bmo_dpo" / "checkpoints.jsonl",
     REPO_ROOT.parent / "tinker-quickstart" / "runs" / "bmo_dpo" / "checkpoints.jsonl",
@@ -171,7 +171,7 @@ def resolve_bmo_checkpoint(explicit: str | None = None) -> str:
                     return sp
     raise RuntimeError(
         "No BMO checkpoint found. Pass --checkpoint <tinker://...>, "
-        + "set BMO_CHECKPOINT, or run training/src/bmo_training/train_dpo_bmo.py first."
+        + "set BMO_CHECKPOINT, or run training/train_dpo_bmo.py first."
     )
 
 

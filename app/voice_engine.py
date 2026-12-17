@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 import torch
 
-from bmo_app.audio_fx import (
+from audio_fx import (
     StreamingBmoSpeakerFX,
     float32_to_pcm16_bytes,
     normalize_text_for_tts,
@@ -19,7 +19,7 @@ from bmo_app.audio_fx import (
 CLONE_MODEL_FAST = "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
 CLONE_MODEL_HQ = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parent
 ACTIVE_VOICE_JSON = PROJECT_ROOT / "voices" / "active_bmo_voice.json"
 DEFAULT_REF_WAV = PROJECT_ROOT / "voices" / "bmo_combined_clean.wav"
 DEFAULT_REF_TEXT = (

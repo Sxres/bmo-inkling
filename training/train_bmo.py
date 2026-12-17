@@ -15,7 +15,7 @@ from tinker_cookbook.supervised.data import FromConversationFileBuilder
 from tinker_cookbook.supervised.types import ChatDatasetBuilderCommonConfig
 
 BASE_MODEL = "thinkingmachines/Inkling-2-Mini-Base"
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_DATASET_PATH = PROJECT_ROOT / "data" / "bmo_conversations.jsonl"
 DEFAULT_LOG_DIR = PROJECT_ROOT / "runs" / "bmo_sft"
 
@@ -204,7 +204,7 @@ def main() -> None:
     asyncio.run(cast(Coroutine[object, object, None], train.main(config)))
     print(
         "\nDone. Chat with the checkpoint:\n"
-        + f"    uv run python src/bmo_training/chat_bmo.py --log-dir {args.log_dir}"
+        + f"    uv run python chat_bmo.py --log-dir {args.log_dir}"
     )
 
 

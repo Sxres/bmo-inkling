@@ -1,0 +1,24 @@
+{
+  "pythonVersion": "3.12",
+  "exclude": [
+    "**/.venv",
+    "**/__pycache__"
+  ],
+  "reportUnnecessaryTypeIgnoreComment": "none",
+  "executionEnvironments": [
+    {
+      "root": "training",
+      "extraPaths": [
+        "training",
+        "training/.venv/lib/python3.12/site-packages"
+      ]
+    },
+    {
+      "root": "app",
+      "extraPaths": [
+        "app",
+        "app/.venv/lib/python3.12/site-packages"
+      ]
+    }
+  ]
+}

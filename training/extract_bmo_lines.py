@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import cast
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_OUTPUT = PROJECT_ROOT / "data" / "bmo_show_lines.txt"
 
 SPEAKER_RE = re.compile(

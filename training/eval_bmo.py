@@ -13,7 +13,7 @@ from tinker_cookbook import checkpoint_utils, model_info, renderers
 from tinker_cookbook.renderers.base import Message, get_text_content
 from tinker_cookbook.tokenizer_utils import get_tokenizer
 
-from bmo_training.bmo_constitution import (
+from bmo_constitution import (
     BANNED_SLOP_PHRASES,
     BMO_FACES,
     FACE_TAG_RE,
