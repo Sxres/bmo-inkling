@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import base64
 import json
+import os
 import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -16,7 +17,14 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
-from brain import BmoBrain, BrainReply
+from brain import (
+    BmoBrain,
+    BrainLike,
+    BrainReply,
+    LocalLlamaBrain,
+    default_llama_threads,
+    has_default_edge_gguf,
+)
 from ears import BmoEars
 from public_guard import (
     MAX_PUBLIC_AUDIO_BYTES,
@@ -39,6 +47,11 @@ class ServerConfig:
     voice_mode: Literal["icl", "xvec"]
     whisper_model: str
     checkpoint: str | None
+    local_brain: bool
+    gguf: Path | None
+    llama_url: str | None
+    llama_threads: int
+    llama_port: int
     ref_audio: Path | None
     ref_text: str | None
     preload_whisper: bool
@@ -62,10 +75,30 @@ def _ndjson(payload: dict[str, object]) -> bytes:
 
 
 def create_app(cfg: ServerConfig) -> FastAPI:
-    brain = BmoBrain(
-        checkpoint=cfg.checkpoint,
-        load_personal_memory=not cfg.public,
+    use_local = (
+        cfg.local_brain
+        or cfg.gguf is not None
+        or cfg.llama_url is not None
+        or (
+            cfg.checkpoint is None
+            and not os.environ.get("TINKER_API_KEY")
+            and has_default_edge_gguf()
+        )
     )
+    brain: BrainLike
+    if use_local:
+        brain = LocalLlamaBrain(
+            gguf_path=cfg.gguf,
+            llama_url=cfg.llama_url,
+            threads=cfg.llama_threads,
+            port=cfg.llama_port,
+            load_personal_memory=not cfg.public,
+        )
+    else:
+        brain = BmoBrain(
+            checkpoint=cfg.checkpoint,
+            load_personal_memory=not cfg.public,
+        )
     voice = BmoVoiceEngine(
         model_size=cfg.tts_model,
         voice_mode=cfg.voice_mode,
@@ -284,6 +317,14 @@ def create_app(cfg: ServerConfig) -> FastAPI:
             return _visitor(request).delete_memory(index)
         return brain.memory.delete_memory(index)
 
+    @app.get("/api/memory/search")
+    async def search_memory(q: str, limit: int = 4) -> list[dict[str, object]]:
+        if cfg.public or not q.strip():
+            return []
+        capped = max(1, min(limit, 10))
+        matches = brain.memory.recall_episodic(q, exclude_recent=0, limit=capped)
+        return [asdict(m) for m in matches]
+
     @app.post("/api/chat")
     async def chat(req: ChatRequest, request: Request) -> StreamingResponse:
         nonlocal active_turns
@@ -380,6 +421,35 @@ def parse_args() -> ServerConfig:
         default=None,
         help="Optional tinker:// sampler checkpoint URI.",
     )
+    _ = parser.add_argument(
+        "--local-brain",
+        action="store_true",
+        help="Run the local distilled GGUF brain via llama-server (default when TINKER_API_KEY is unset).",
+    )
+    _ = parser.add_argument(
+        "--gguf",
+        type=Path,
+        default=None,
+        help="Path to a local .gguf model (implies --local-brain).",
+    )
+    _ = parser.add_argument(
+        "--llama-url",
+        type=str,
+        default=None,
+        help="Connect to an already-running llama-server URL (implies --local-brain).",
+    )
+    _ = parser.add_argument(
+        "--llama-threads",
+        type=int,
+        default=default_llama_threads(),
+        help="CPU threads for managed local llama-server (default: auto).",
+    )
+    _ = parser.add_argument(
+        "--llama-port",
+        type=int,
+        default=8081,
+        help="Local port for managed llama-server (default: 8081).",
+    )
     _ = parser.add_argument("--ref-audio", type=Path, default=None)
     _ = parser.add_argument("--ref-text", type=str, default=None)
     _ = parser.add_argument(
@@ -418,6 +488,11 @@ def parse_args() -> ServerConfig:
         voice_mode=cast(Literal["icl", "xvec"], ns.voice_mode),
         whisper_model=cast(str, ns.whisper_model),
         checkpoint=cast(str | None, ns.checkpoint),
+        local_brain=cast(bool, ns.local_brain),
+        gguf=cast(Path | None, ns.gguf),
+        llama_url=cast(str | None, ns.llama_url),
+        llama_threads=cast(int, ns.llama_threads),
+        llama_port=cast(int, ns.llama_port),
         ref_audio=cast(Path | None, ns.ref_audio),
         ref_text=cast(str | None, ns.ref_text),
         preload_whisper=not cast(bool, ns.no_preload_whisper),

@@ -66,9 +66,8 @@ class VisitorSession:
         self.touch()
         self.prompt_history.append(("user", user_text))
         self.prompt_history.append(("assistant", f"[face:{face}] {bmo_text}"))
-        max_msgs = self.max_history_turns * 2
-        if len(self.prompt_history) > max_msgs:
-            self.prompt_history = self.prompt_history[-max_msgs:]
+        if len(self.prompt_history) > (self.max_history_turns + 6) * 2:
+            self.prompt_history = self.prompt_history[-(self.max_history_turns * 2) :]
 
         now = datetime.now(UTC).astimezone().strftime("%I:%M %p").lstrip("0")
         self.history_entries.append(HistoryEntry(ts=now, role="user", text=user_text))
